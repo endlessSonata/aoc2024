@@ -21,7 +21,7 @@ public class TestDay08 {
         Assertions.assertEquals(34L, testDay.runDayPart2OnInput(testDay.dayTestInputFile()));
 
         Assertions.assertEquals(271L, testDay.runDayPart1OnInput(testDay.dayInputFile()));
-        //Assertions.assertEquals(0L, testDay.runDayPart2OnInput(testDay.dayInputFile()));
+        Assertions.assertEquals(994L, testDay.runDayPart2OnInput(testDay.dayInputFile()));
     }
 
     @Test
