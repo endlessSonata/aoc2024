@@ -33,7 +33,7 @@ public class Day08 extends StandardAocDay<Long> {
             }
         }
 
-        Area2D inBounds = new Area2D(new Point(0, 0), new Point(map[0].length - 1, map.length - 1));
+        Area2D inBounds = new Area2D(map);
 
         return stations.values()
                 .parallelStream()
@@ -115,7 +115,7 @@ public class Day08 extends StandardAocDay<Long> {
             stations.remove(c);
         }
 
-        Area2D inBounds = new Area2D(new Point(0, 0), new Point(map[0].length - 1, map.length - 1));
+        Area2D inBounds = new Area2D(map);
 
         return stations.values()
                 .parallelStream()

@@ -18,7 +18,7 @@ public class Day10 extends StandardAocDay<Long> {
     public Long runDayPart1OnInput(String input) {
         int[][] map = FileMatcher.read2dIntGridInput(input);
         Set<Point> trailheads = new HashSet<>();
-        Area2D inBounds = new Area2D(new Point(0, 0), new Point(map[0].length - 1, map.length - 1));
+        Area2D inBounds = new Area2D(map);
         for(int y = 0; y < map.length; y++) {
             for(int x = 0; x < map.length; x++) {
                 if(map[y][x] == 0) trailheads.add(new Point(x, y));
@@ -32,7 +32,7 @@ public class Day10 extends StandardAocDay<Long> {
     public Long runDayPart2OnInput(String input) {
         int[][] map = FileMatcher.read2dIntGridInput(input);
         Set<Point> trailheads = new HashSet<>();
-        Area2D inBounds = new Area2D(new Point(0, 0), new Point(map[0].length - 1, map.length - 1));
+        Area2D inBounds = new Area2D(map);
         for(int y = 0; y < map.length; y++) {
             for(int x = 0; x < map.length; x++) {
                 if(map[y][x] == 0) trailheads.add(new Point(x, y));
