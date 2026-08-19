@@ -6,7 +6,6 @@ import net.roederapp.aoc.lib.day.StandardAocDay;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class Day09 extends StandardAocDay<BigInteger> {
     @Override
