@@ -6,13 +6,16 @@ import net.roederapp.aoc.lib.geometry.Direction2D;
 import net.roederapp.aoc.lib.geometry.Point;
 import org.apache.commons.lang3.tuple.Pair;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 public class Day06 extends StandardAocDay<Long> {
     @Override
     public Long runDayPart1OnInput(String input) {
-
         return reachesOutsideInNSteps(FileMatcher.read2dInput(input));
     }
 
@@ -38,7 +41,7 @@ public class Day06 extends StandardAocDay<Long> {
             }
         }
 
-        return possibilities.parallelStream().filter(x -> reachesOutsideInNSteps(x) == -1).count();
+        return possibilities.parallelStream().filter(this::staysInside).count();
     }
 
     private boolean spaceIsBlocked(Point space, char[][] map) {
@@ -88,6 +91,42 @@ public class Day06 extends StandardAocDay<Long> {
         } while (!visited.contains(Pair.of(location, direction)));
 
         return -1;
+    }
+
+    private boolean staysInside(char[][] map) {
+        Direction2D direction = Direction2D.UP;
+        Point location = null;
+
+        for(int y = 0; y < map.length && location == null; y++) {
+            for(int x = 0; x < map[y].length; x++) {
+                if(map[y][x] == '^') {
+                    location = new Point(x, y);
+                    break;
+                }
+            }
+        }
+
+        assert location != null;
+
+        Map<Point, Set<Direction2D>> visitedMap = new TreeMap<>();
+        do {
+            visitedMap.computeIfAbsent(location, k -> new TreeSet<>()).add(direction);
+
+            Point next = location.add(direction);
+
+            if (spaceIsOutside(next, map)) {
+                return false;
+            }
+
+            while (spaceIsBlocked(next, map)) {
+                direction = direction.rotate90();
+                next = location.add(direction);
+            }
+
+            location = next;
+        } while (!visitedMap.getOrDefault(location, Set.of()).contains(direction));
+
+        return true;
     }
 
     @Override
