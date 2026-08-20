@@ -9,6 +9,7 @@ import net.roederapp.aoc.lib.geometry.Point;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 public class Day12 extends StandardAocDay<Long> {
@@ -69,7 +70,7 @@ public class Day12 extends StandardAocDay<Long> {
 
     public record Sector(char crop, Set<Point> cells) {
         Sector(char crop) {
-            this(crop, new HashSet<>());
+            this(crop, new TreeSet<>());
         }
 
         public long calculatePerimeter() {
