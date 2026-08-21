@@ -7,13 +7,15 @@ import net.roederapp.aoc.lib.geometry.Direction2D;
 import net.roederapp.aoc.lib.geometry.Point;
 
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * You'll need a higher thread stack size to run this
@@ -31,7 +33,15 @@ public class Day16 extends StandardAocDay<Long> {
 
         Arrays.stream(Direction2D.values())
                 .parallel()
-                .forEach(d -> routeSeek(new RouteInfo(maze.start, Direction2D.RIGHT).travel(d), maze, costMap));
+                .map(d -> {
+                    RouteInfo r = new RouteInfo(maze.start, Direction2D.RIGHT);
+                    if(r.preCheck(d, maze)) {
+                        return r.travel(d);
+                    }
+                    return null;
+                })
+                .filter(Objects::nonNull)
+                .forEach(r -> routeSeek(r, maze, costMap));
 
         costMapCache.put(input, costMap);
 
@@ -47,8 +57,15 @@ public class Day16 extends StandardAocDay<Long> {
 
         Set<Point> bestTiles = Arrays.stream(Direction2D.values())
                 .parallel()
-                .map(d -> bestSeek(new RouteInfo(maze.start, Direction2D.RIGHT).travel(d), maze, costMap))
-                .flatMap(Collection::stream)
+                .map(d -> {
+                    RouteInfo r = new RouteInfo(maze.start, Direction2D.RIGHT);
+                    if(r.preCheck(d, maze)) {
+                        return r.travel(d);
+                    }
+                    return null;
+                })
+                .filter(Objects::nonNull)
+                .flatMap(r -> bestSeek(r, maze, costMap))
                 .collect(Collectors.toSet());
 
         bestTiles = new HashSet<>(bestTiles);
@@ -59,36 +76,46 @@ public class Day16 extends StandardAocDay<Long> {
     }
 
     private static void routeSeek(RouteInfo routeInfo, ParsedMaze maze, ConcurrentHashMap<Point, Long> costMap) {
-        if(maze.walls.contains(routeInfo.at)) return;
-        if(routeInfo.visted.contains(routeInfo.at)) return;
-
         costMap.putIfAbsent(routeInfo.at, routeInfo.cost);
         long costHere = costMap.computeIfPresent(routeInfo.at, (k, v) -> Math.min(routeInfo.cost, v));
         if(costHere < routeInfo.cost) return;
 
-        Arrays.stream(Direction2D.values())
-                .parallel()
-                .filter(d -> d != routeInfo.currentlyFacing.flip())
-                .map(routeInfo::travel)
-                .forEach(r -> routeSeek(r, maze, costMap));
+        List<Direction2D> possibleDirections = Arrays.stream(Direction2D.values())
+                .filter(d -> routeInfo.preCheck(d, maze))
+                .toList();
+
+        if(possibleDirections.size() == 1) {
+            Direction2D d = possibleDirections.get(0);
+            routeInfo.travelCheap(d);
+            routeSeek(routeInfo, maze, costMap);
+        } else {
+            possibleDirections.parallelStream()
+                    .map(routeInfo::travel)
+                    .forEach(r -> routeSeek(r, maze, costMap));
+        }
     }
 
-    private static Set<Point> bestSeek(RouteInfo routeInfo, ParsedMaze maze, ConcurrentHashMap<Point, Long> costMap) {
-        if(maze.walls.contains(routeInfo.at)) return Set.of();
-        if(routeInfo.visted.contains(routeInfo.at)) return Set.of();
-        if(costMap.get(routeInfo.at) + 1000 < routeInfo.cost) return Set.of();
+    private static Stream<Point> bestSeek(RouteInfo routeInfo, ParsedMaze maze, ConcurrentHashMap<Point, Long> costMap) {
+        if(costMap.get(routeInfo.at) + 1000 < routeInfo.cost) return Stream.of();
 
         if(maze.end.equals(routeInfo.at)) {
-            return routeInfo.cost == costMap.get(maze.end) ? routeInfo.visted : Set.of();
+            return routeInfo.cost == costMap.get(maze.end) ? routeInfo.visted.stream() : Stream.of();
         }
 
-        return Arrays.stream(Direction2D.values())
-                .parallel()
-                .filter(d -> d != routeInfo.currentlyFacing.flip())
+        List<Direction2D> possibleDirections = Arrays.stream(Direction2D.values())
+                .filter(d -> routeInfo.preCheck(d, maze))
+                .toList();
+
+        if(possibleDirections.size() == 1) {
+            Direction2D d = possibleDirections.get(0);
+            routeInfo.travelCheap(d);
+            return bestSeek(routeInfo, maze, costMap);
+        }
+
+        return possibleDirections
+                .parallelStream()
                 .map(routeInfo::travel)
-                .map(r -> bestSeek(r, maze, costMap))
-                .flatMap(Collection::stream)
-                .collect(Collectors.toSet());
+                .flatMap(r -> bestSeek(r, maze, costMap));
     }
 
     private static class RouteInfo {
@@ -111,6 +138,23 @@ public class Day16 extends StandardAocDay<Long> {
             clone.visted.add(this.at);
             clone.cost = 1 + cost + (d == currentlyFacing ? 0 : 1000);
             return clone;
+        }
+
+        public void travelCheap(Direction2D d) {
+            visted.add(this.at);
+            at = at.add(d);
+            cost = 1 + cost + (d == currentlyFacing ? 0 : 1000);
+            currentlyFacing = d;
+        }
+
+        //checking this before cloning is important for performance
+        public boolean preCheck(Direction2D d, ParsedMaze maze) {
+            Point next = at.add(d);
+            return !(
+                        d == currentlyFacing.flip() ||
+                        visted.contains(next) ||
+                        maze.walls.contains(next)
+                    );
         }
     }
 
