@@ -72,16 +72,11 @@ public class Day13 extends StandardAocDay<BigInteger> {
 
     private record ClawMachine(long ax, long ay, long bx, long by, long px, long py) {
 
-        public String toString() {
-            return String.format("{A*%d + B*%d = %d, A*%d + B*%d = %d}", ax, bx, px, ay, by, py);
-        }
-
         private static final BigInteger THREE = new BigInteger("3");
 
         private static final long ONE_O_ONE = 101L;
 
         private static final long BIG_DELTA = 10000000000000L;
-        private static final long MAX_GUESS = 10000000000L;
 
         public ClawMachine addPart2Delta() {
             return new ClawMachine(ax, ay, bx, by, px + BIG_DELTA, py + BIG_DELTA);
