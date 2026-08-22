@@ -15,7 +15,7 @@ import java.math.BigInteger;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class TestDay17 {
 
-    private static final SplitOutputAocDay<String, Long> testDay = new Day17();
+    private static final SplitOutputAocDay<String, BigInteger> testDay = new Day17();
 
     @Test
     @Order(1)
@@ -32,14 +32,12 @@ public class TestDay17 {
     @Test
     @Order(2)
     public void providedPart2Test() {
-        Assertions.assertEquals(117440L, testDay.runDayPart2OnInput(testDay.dayTestInputFile() + "b"));
+        Assertions.assertEquals(new BigInteger("117440"), testDay.runDayPart2OnInput(testDay.dayTestInputFile() + "b"));
     }
 
-    /*
     @Test
     @Order(4)
     public void realPart2Test() {
-        Assertions.assertEquals("", testDay.runDayPart2OnInput(testDay.dayInputFile()));
+        Assertions.assertEquals(new BigInteger("216584205979245"), testDay.runDayPart2OnInput(testDay.dayInputFile()));
     }
-    */
 }

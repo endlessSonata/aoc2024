@@ -1,28 +1,26 @@
 package net.roederapp.aoc.year2024;
 
+import net.roederapp.aoc.lib.CloneableImmutableIterator;
 import net.roederapp.aoc.lib.FileMatcher;
 import net.roederapp.aoc.lib.day.SplitOutputAocDay;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.LongStream;
-import java.util.stream.Stream;
 
-public class Day17 extends SplitOutputAocDay<String, Long> {
+public class Day17 extends SplitOutputAocDay<String, BigInteger> {
 
     private static final BigInteger
             ZERO =  BigInteger.ZERO,
             ONE =   BigInteger.ONE,
-            TWO =   BigInteger.TWO,
             THREE = new BigInteger("3"),
             FOUR =  new BigInteger("4"),
             FIVE =  new BigInteger("5"),
-            SIX =   new BigInteger("6"),
             SEVEN = new BigInteger("7"),
             EIGHT = new BigInteger("8");
 
@@ -30,35 +28,49 @@ public class Day17 extends SplitOutputAocDay<String, Long> {
     public String runDayPart1OnInput(String input) {
         ParsedInput parsedInput = new ParsedInput(input);
 
-        return runProgramWithARegisterSet(parsedInput, parsedInput.a, null).stream().map(BigInteger::toString).collect(Collectors.joining(","));
+        return runProgramWithARegisterSet(parsedInput, parsedInput.a).stream().map(BigInteger::toString).collect(Collectors.joining(","));
     }
 
-    private static final long BATCH_SIZE = 1_000_000_000;
-
     @Override
-    public Long runDayPart2OnInput(String input) {
+    public BigInteger runDayPart2OnInput(String input) {
         ParsedInput parsedInput = new ParsedInput(input);
         List<BigInteger> expected = Arrays.stream(parsedInput.programBig).toList();
 
-        for(long batch = 0;;batch++) {
-            Stream<Long> stream = LongStream.range(1, BATCH_SIZE).parallel().boxed();
-            assert stream.isParallel();
-            long finalBatch = batch;
+        List<BigInteger> reverseExpected = new ArrayList<>(expected);
+        Collections.reverse(reverseExpected);
 
-            Optional<Long> result = stream.map(j -> {
-                long i = (finalBatch * BATCH_SIZE) + j;
-                try {
-                    if(expected.equals(runProgramWithARegisterSet(parsedInput, new BigInteger(Long.toString(i)), parsedInput.programBig))) {
-                        return i;
-                    }
-                } catch (RuntimeException ignored) {}
-                return null;
-            }).filter(Objects::nonNull).findFirst();
+        return possibleSolutions(ZERO, parsedInput, new CloneableImmutableIterator<>(reverseExpected))
+                .parallelStream()
+                .filter(x -> expected.equals(runProgramWithARegisterSet(parsedInput, x)))
+                .reduce(null, (a, b) -> {
+                    if(a == null) return b;
+                    if(b == null) return a;
+                    return a.min(b);
+                });
+    }
 
-            if(result.isPresent()) return result.get();
+    private Set<BigInteger> possibleSolutions(BigInteger currentSolution, ParsedInput parsedInput, CloneableImmutableIterator<BigInteger> elements) {
+        if(!elements.hasNext()) return Set.of();
 
-            System.out.println("Batch done: " + batch);
+        currentSolution = currentSolution.shiftLeft(3);
+        List<BigInteger> canWork = new ArrayList<>(2);
+        BigInteger checkingFor = elements.next();
+
+        for(BigInteger j = ZERO; j.compareTo(EIGHT) < 0; j = j.add(ONE)) {
+            BigInteger checking = currentSolution.add(j);
+            List<BigInteger> values = runProgramWithARegisterSet(parsedInput, checking);
+            if(values.get(0).compareTo(checkingFor) == 0) {
+                canWork.add(checking);
+            }
         }
+
+        if(canWork.isEmpty()) return Set.of();
+
+        if(elements.hasNext()) {
+            if(canWork.size() == 1) return possibleSolutions(canWork.get(0), parsedInput, elements);
+            return canWork.parallelStream().flatMap(x -> possibleSolutions(x, parsedInput, elements.clone()).stream()).collect(Collectors.toSet());
+        }
+        return new HashSet<>(canWork);
     }
 
     private BigInteger adv(BigInteger operand, BigInteger a, BigInteger b, BigInteger c) {
@@ -69,16 +81,14 @@ public class Day17 extends SplitOutputAocDay<String, Long> {
         if(operand.compareTo(THREE) <= 0) return operand;
         if(operand.compareTo(FOUR) == 0) return a;
         if(operand.compareTo(FIVE) == 0) return b;
-        if(operand.compareTo(SIX) == 0) return c;
-        throw new RuntimeException("Invalid combo operand: " + operand);
+        return c;
     }
 
-    private List<BigInteger> runProgramWithARegisterSet(ParsedInput parsedInput, BigInteger startA, BigInteger[] expected) {
+    private List<BigInteger> runProgramWithARegisterSet(ParsedInput parsedInput, BigInteger startA) {
         final byte[] program = parsedInput.program;
         final BigInteger[] programBig = parsedInput.programBig;
         BigInteger a = startA, b = parsedInput.b, c = parsedInput.c;
         List<BigInteger> output = new ArrayList<>();
-        int out = 0;
 
         for (int instruction = 0; instruction >= 0 && instruction < program.length; instruction += 2) {
             switch (program[instruction]) {
@@ -92,11 +102,7 @@ public class Day17 extends SplitOutputAocDay<String, Long> {
                 case 4 -> b = b.xor(c);
                 case 5 -> {
                     BigInteger o = combo(programBig[instruction + 1], a, b, c).and(SEVEN);
-                    if(expected != null && !expected[out].equals(o)) {
-                        return output;
-                    }
                     output.add(o);
-                    out++;
                 }
                 case 6 -> b = adv(programBig[instruction + 1], a, b, c);
                 case 7 -> c = adv(programBig[instruction + 1], a, b, c);
