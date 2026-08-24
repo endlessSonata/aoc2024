@@ -2,7 +2,7 @@
   <configuration default="false" name="Year2024Runner" type="Application" factoryName="Application" nameIsGenerated="true">
     <option name="MAIN_CLASS_NAME" value="net.roederapp.aoc.year2024.Year2024Runner" />
     <module name="aoc2024" />
-    <option name="PROGRAM_PARAMETERS" value="21" />
+    <option name="PROGRAM_PARAMETERS" value="22" />
     <option name="VM_PARAMETERS" value="-Xss10m" />
     <extension name="coverage">
       <pattern>
