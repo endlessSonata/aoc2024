@@ -3,7 +3,6 @@ package net.roederapp.aoc.year2024;
 import net.roederapp.aoc.lib.FileMatcher;
 import net.roederapp.aoc.lib.TwoSet;
 import net.roederapp.aoc.lib.day.SplitOutputAocDay;
-import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
 import java.util.HashSet;
