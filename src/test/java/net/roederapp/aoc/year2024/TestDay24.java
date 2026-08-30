@@ -27,6 +27,6 @@ public class TestDay24 {
     @Test
     @Order(4)
     public void realPart2Test() {
-        //Assertions.assertEquals("", testDay.runDayPart2OnInput(testDay.dayInputFile()));
+        Assertions.assertEquals("cqk,fph,gds,jrs,wrk,z15,z21,z34", testDay.runDayPart2OnInput(testDay.dayInputFile()));
     }
 }
